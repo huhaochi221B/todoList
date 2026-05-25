@@ -1,0 +1,136 @@
+{
+  "pages": [
+    {
+      "path": "pages/home/index",
+      "style": {
+        "navigationBarTitleText": "任务列表",
+        "navigationBarBackgroundColor": "#F0DEBF",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/task/detail",
+      "style": {
+        "navigationBarTitleText": "任务详情",
+        "navigationBarBackgroundColor": "#F0DEBF",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/task/create",
+      "style": {
+        "navigationBarTitleText": "新建任务",
+        "navigationBarBackgroundColor": "#F0DEBF",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/task/edit",
+      "style": {
+        "navigationBarTitleText": "编辑任务",
+        "navigationBarBackgroundColor": "#F0DEBF",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/plan/list",
+      "style": {
+        "navigationBarTitleText": "学习计划",
+        "navigationBarBackgroundColor": "#F0DEBF",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/plan/detail",
+      "style": {
+        "navigationBarTitleText": "计划详情",
+        "navigationBarBackgroundColor": "#F0DEBF",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/plan/ai-generate",
+      "style": {
+        "navigationBarTitleText": "AI 生成计划",
+        "navigationBarBackgroundColor": "#F0DEBF",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/reminder/list",
+      "style": {
+        "navigationBarTitleText": "提醒列表",
+        "navigationBarBackgroundColor": "#F0DEBF",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/profile/index",
+      "style": {
+        "navigationBarTitleText": "个人中心",
+        "navigationBarBackgroundColor": "#F0DEBF",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/auth/login",
+      "style": {
+        "navigationBarTitleText": "登录",
+        "navigationBarBackgroundColor": "#F0DEBF",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/auth/register",
+      "style": {
+        "navigationBarTitleText": "注册",
+        "navigationBarBackgroundColor": "#F0DEBF",
+        "navigationBarTextStyle": "black"
+      }
+    }
+  ],
+  "tabBar": {
+    "color": "#8B7355",
+    "selectedColor": "#B22A2A",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/home/index",
+        "text": "任务",
+        "iconPath": "static/icons/tab-task.png",
+        "selectedIconPath": "static/icons/tab-task-active.png"
+      },
+      {
+        "pagePath": "pages/plan/list",
+        "text": "计划",
+        "iconPath": "static/icons/tab-plan.png",
+        "selectedIconPath": "static/icons/tab-plan-active.png"
+      },
+      {
+        "pagePath": "pages/reminder/list",
+        "text": "提醒",
+        "iconPath": "static/icons/tab-reminder.png",
+        "selectedIconPath": "static/icons/tab-reminder-active.png"
+      },
+      {
+        "pagePath": "pages/profile/index",
+        "text": "我的",
+        "iconPath": "static/icons/tab-profile.png",
+        "selectedIconPath": "static/icons/tab-profile-active.png"
+      }
+    ]
+  },
+  "easycom": {
+    "autoscan": true,
+    "custom": {
+      "^uni-(.*)": "@dcloudio/uni-ui/lib/uni-$1/uni-$1.vue"
+    }
+  },
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "ToDoList",
+    "navigationBarBackgroundColor": "#F0DEBF",
+    "backgroundColor": "#FFFBF5"
+  }
+}
