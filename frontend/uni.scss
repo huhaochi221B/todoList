@@ -1,0 +1,48 @@
+// ========= Brand Palette =========
+$color-cream:     #F0DEBF;   // 奶杏米 - primary background, nav bar
+$color-amber:     #F6C12C;   // 琥珀柠黄 - accent, highlights, CTA elements
+$color-brick:     #B22A2A;   // 砖红褐 - primary text, selected states, emphasis
+
+// ========= Semantic Extensions =========
+$color-primary:   #B22A2A;
+$color-success:   #52C41A;
+$color-warning:   #F6C12C;
+$color-danger:    #B22A2A;
+$color-info:      #8B7355;
+
+// ========= Neutrals =========
+$color-bg:        #FFFBF5;   // Very light cream page background
+$color-card:      #FFFFFF;   // White card background
+$color-text:      #2C1810;   // Dark brown main text
+$color-text-secondary: #8B7355; // Muted brown secondary text
+$color-border:    #E8D5B7;   // Light tan border
+$color-divider:   #F5EDE0;   // Very light divider
+
+// ========= Priority Colors =========
+$priority-urgent: #B22A2A;
+$priority-high:   #E0793C;
+$priority-medium: #F6C12C;
+$priority-low:    #A0C4A8;
+
+// ========= Status Colors =========
+$status-pending:     #F6C12C;
+$status-in-progress: #5B8DEF;
+$status-completed:   #52C41A;
+$status-cancelled:   #999999;
+
+// ========= UI Tokens =========
+$radius-sm:  8rpx;
+$radius-md:  16rpx;
+$radius-lg:  24rpx;
+$shadow-sm:  0 2rpx 8rpx rgba(44, 24, 16, 0.06);
+$shadow-md:  0 4rpx 16rpx rgba(44, 24, 16, 0.10);
+$font-xs: 22rpx;
+$font-sm: 26rpx;
+$font-md: 30rpx;
+$font-lg: 34rpx;
+$font-xl: 40rpx;
+$spacing-xs: 8rpx;
+$spacing-sm: 16rpx;
+$spacing-md: 24rpx;
+$spacing-lg: 32rpx;
+$spacing-xl: 48rpx;

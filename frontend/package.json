@@ -1,0 +1,21 @@
+{
+  "name": "todolist-app",
+  "version": "1.0.0",
+  "description": "ToDoList Learning Task Manager",
+  "main": "main.js",
+  "scripts": {
+    "dev:h5": "uni",
+    "dev:android": "uni -p android",
+    "build:h5": "uni build",
+    "build:android": "uni build -p android"
+  },
+  "dependencies": {
+    "pinia": "^2.1.7",
+    "dayjs": "^1.11.10"
+  },
+  "devDependencies": {
+    "sass": "^1.69.0",
+    "sass-loader": "^13.3.0",
+    "@dcloudio/types": "^3.4.0"
+  }
+}
