@@ -7,10 +7,12 @@ import com.todolist.constant.RedisConstants;
 import com.todolist.dto.deepseek.DeepSeekRequest;
 import com.todolist.dto.deepseek.DeepSeekResponse;
 import com.todolist.entity.Plan;
+import com.todolist.entity.PlanGroup;
 import com.todolist.entity.Task;
 import com.todolist.enums.PlanStatus;
 import com.todolist.enums.TaskStatus;
 import com.todolist.exception.AIServiceException;
+import com.todolist.mapper.PlanGroupMapper;
 import com.todolist.mapper.PlanMapper;
 import com.todolist.service.AIService;
 import com.todolist.service.TaskService;
@@ -46,17 +48,20 @@ public class AIServiceImpl implements AIService {
     private final RestTemplate deepSeekRestTemplate;
     private final ObjectMapper objectMapper;
     private final PlanMapper planMapper;
+    private final PlanGroupMapper planGroupMapper;
     private final TaskService taskService;
     private final RedisUtils redisUtils;
 
     public AIServiceImpl(RestTemplate deepSeekRestTemplate,
                          ObjectMapper objectMapper,
                          PlanMapper planMapper,
+                         PlanGroupMapper planGroupMapper,
                          TaskService taskService,
                          RedisUtils redisUtils) {
         this.deepSeekRestTemplate = deepSeekRestTemplate;
         this.objectMapper = objectMapper;
         this.planMapper = planMapper;
+        this.planGroupMapper = planGroupMapper;
         this.taskService = taskService;
         this.redisUtils = redisUtils;
     }
@@ -103,8 +108,8 @@ public class AIServiceImpl implements AIService {
             plan.setAiResponse(jsonContent);
             planMapper.updateById(plan);
 
-            // Parse and create tasks
-            List<Task> tasks = parseTasksFromAIResponse(jsonContent, plan);
+            // Parse and create groups + tasks
+            List<Task> tasks = parseGroupsAndTasks(jsonContent, plan);
             taskService.batchInsert(tasks);
 
             // Update plan status
@@ -133,41 +138,87 @@ public class AIServiceImpl implements AIService {
         }
     }
 
-    private List<Task> parseTasksFromAIResponse(String jsonContent, Plan plan) throws JsonProcessingException {
+    private List<Task> parseGroupsAndTasks(String jsonContent, Plan plan) throws JsonProcessingException {
         JsonNode root = objectMapper.readTree(jsonContent);
-        JsonNode tasksNode = root.get("tasks");
 
-        if (tasksNode == null || !tasksNode.isArray()) {
-            throw new AIServiceException("AI response does not contain 'tasks' array");
+        // Support both old flat "tasks" and new "groups" format
+        JsonNode groupsNode = root.get("groups");
+        if (groupsNode != null && groupsNode.isArray()) {
+            return parseGroupedTasks(groupsNode, plan);
         }
 
-        List<Task> tasks = new ArrayList<>();
+        // Fallback: flat tasks format (backwards compatible)
+        JsonNode tasksNode = root.get("tasks");
+        if (tasksNode == null || !tasksNode.isArray()) {
+            throw new AIServiceException("AI response does not contain 'groups' or 'tasks' array");
+        }
+        return parseFlatTasks(tasksNode, plan);
+    }
+
+    private List<Task> parseGroupedTasks(JsonNode groupsNode, Plan plan) {
+        List<Task> allTasks = new ArrayList<>();
+        int groupSortOrder = 0;
+        int taskSortOrder = 0;
+
+        for (JsonNode groupNode : groupsNode) {
+            PlanGroup group = new PlanGroup();
+            group.setPlanId(plan.getId());
+            group.setName(groupNode.get("name").asText());
+            group.setDescription(groupNode.has("description") ? groupNode.get("description").asText() : null);
+            group.setSortOrder(groupSortOrder++);
+            planGroupMapper.insert(group);
+
+            JsonNode tasksNode = groupNode.get("tasks");
+            if (tasksNode != null && tasksNode.isArray()) {
+                for (JsonNode taskNode : tasksNode) {
+                    Task task = buildTaskFromNode(taskNode, plan);
+                    task.setGroupId(group.getId());
+                    task.setSortOrder(taskSortOrder++);
+                    allTasks.add(task);
+                }
+            }
+        }
+
+        return allTasks;
+    }
+
+    private List<Task> parseFlatTasks(JsonNode tasksNode, Plan plan) {
+        List<Task> allTasks = new ArrayList<>();
         int sortOrder = 0;
 
         for (JsonNode node : tasksNode) {
-            Task task = new Task();
-            task.setUserId(plan.getUserId());
-            task.setPlanId(plan.getId());
-            task.setTitle(node.get("title").asText());
-            task.setDescription(node.has("description") ? node.get("description").asText() : null);
-            task.setPriority(node.get("priority").asText());
-            task.setEstimatedMin(node.get("estimatedMinutes").asInt());
-            task.setDueDate(plan.getCreatedAt().toLocalDate()
-                    .plusDays(node.get("day").asLong() - 1));
+            Task task = buildTaskFromNode(node, plan);
             task.setSortOrder(sortOrder++);
-            task.setAiGenerated(true);
-            task.setStatus(TaskStatus.PENDING.name());
-
-            if (node.has("tags")) {
-                List<String> tagList = new ArrayList<>();
-                node.get("tags").forEach(t -> tagList.add(t.asText()));
-                task.setTags(String.join(",", tagList));
-            }
-
-            tasks.add(task);
+            allTasks.add(task);
         }
 
-        return tasks;
+        return allTasks;
+    }
+
+    private Task buildTaskFromNode(JsonNode node, Plan plan) {
+        Task task = new Task();
+        task.setUserId(plan.getUserId());
+        task.setPlanId(plan.getId());
+        task.setTitle(node.get("title").asText());
+        task.setDescription(node.has("description") ? node.get("description").asText() : null);
+        task.setPriority(node.get("priority").asText());
+        if (node.has("estimatedMinutes")) {
+            task.setEstimatedMin(node.get("estimatedMinutes").asInt());
+        }
+        if (node.has("day")) {
+            task.setDueDate(plan.getCreatedAt().toLocalDate()
+                    .plusDays(node.get("day").asLong() - 1));
+        }
+        task.setAiGenerated(true);
+        task.setStatus(TaskStatus.PENDING.name());
+
+        if (node.has("tags")) {
+            List<String> tagList = new ArrayList<>();
+            node.get("tags").forEach(t -> tagList.add(t.asText()));
+            task.setTags(String.join(",", tagList));
+        }
+
+        return task;
     }
 
     private void markPlanFailed(Long planId) {
@@ -191,33 +242,39 @@ public class AIServiceImpl implements AIService {
                 You are an expert study plan designer. You create structured, practical learning task lists.
 
                 Given a student's rough study goal, duration, daily available time, difficulty level, and focus areas,
-                produce a JSON array of learning tasks following this EXACT schema:
+                produce a HIERARCHICAL plan structure following this EXACT schema:
 
                 {
                   "planSummary": "A 2-3 sentence summary of the overall learning plan",
                   "estimatedTotalHours": 60,
-                  "tasks": [
+                  "groups": [
                     {
-                      "day": 1,
-                      "title": "Setting up the Development Environment",
-                      "description": "Install JDK 17, IntelliJ IDEA, Maven, and create a 'Hello World' Spring Boot project. Verify everything runs correctly.",
-                      "priority": "HIGH",
-                      "estimatedMinutes": 60,
-                      "tags": ["setup", "tools"],
-                      "category": "PREPARATION"
+                      "name": "Phase 1: Preparation and Environment Setup (Day 1-3)",
+                      "description": "Set up the development environment and understand fundamental concepts",
+                      "tasks": [
+                        {
+                          "day": 1,
+                          "title": "Install JDK and IDE",
+                          "description": "Download and install JDK 17, IntelliJ IDEA, and configure environment variables",
+                          "priority": "HIGH",
+                          "estimatedMinutes": 60,
+                          "tags": ["setup", "tools"]
+                        }
+                      ]
                     }
                   ]
                 }
 
                 Rules:
-                1. Generate enough tasks to fill each day of the specified duration.
-                2. Each day should have tasks totaling approximately the daily available minutes.
-                3. Progress from fundamentals to advanced topics.
-                4. Include practical exercises/coding tasks, not just reading.
-                5. Use priority: URGENT for exam-critical topics, HIGH for core fundamentals, MEDIUM for supplementary knowledge, LOW for nice-to-haves.
-                6. Use categories: PREPARATION, THEORY, PRACTICE, PROJECT, REVIEW, ASSESSMENT.
-                7. Tags should be 1-3 words each, lowerCamelCase.
-                8. Return ONLY valid JSON. Do not include markdown code fences or any explanatory text.
+                1. Group tasks into 3-6 logical plan groups (phases/modules) that represent major learning milestones.
+                2. Each group must have a clear, descriptive name and a brief description of what the phase covers.
+                3. Generate enough tasks to fill each day of the specified duration.
+                4. Each day should have tasks totaling approximately the daily available minutes.
+                5. Progress from fundamentals to advanced topics across groups.
+                6. Include practical exercises/coding tasks, not just reading.
+                7. Use priority: URGENT for exam-critical topics, HIGH for core fundamentals, MEDIUM for supplementary knowledge, LOW for nice-to-haves.
+                8. Tags should be 1-3 words each, lowerCamelCase.
+                9. Return ONLY valid JSON. Do not include markdown code fences or any explanatory text.
 
                 Difficulty levels:
                 - BEGINNER: Start with fundamentals, heavy on environment setup and basic concepts.

@@ -17,6 +17,7 @@ public class TaskVO {
 
     private Long id;
     private Long planId;
+    private Long groupId;
     private String planTitle;
     private String title;
     private String description;

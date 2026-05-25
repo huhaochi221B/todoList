@@ -31,8 +31,17 @@
         <text class="detail-value">{{ planStore.currentPlan.createdAt?.substring(0, 10) }}</text>
       </view>
 
-      <!-- Tasks -->
-      <view class="section" v-if="planStore.currentPlan.tasks && planStore.currentPlan.tasks.length">
+      <!-- Tasks (Grouped or Flat) -->
+      <template v-if="planStore.currentPlan.groups && planStore.currentPlan.groups.length">
+        <PlanGroupSection
+          v-for="group in planStore.currentPlan.groups"
+          :key="group.id || group.name"
+          :group="group"
+          @click-task="goTask"
+          @toggle-task="toggleTask"
+        />
+      </template>
+      <view class="section" v-else-if="planStore.currentPlan.tasks && planStore.currentPlan.tasks.length">
         <text class="section-title">任务列表 ({{ planStore.currentPlan.tasks.length }})</text>
         <TaskCard
           v-for="task in planStore.currentPlan.tasks"
@@ -75,6 +84,7 @@ import { usePlanStore } from '@/store/plan'
 import { useTaskStore } from '@/store/task'
 import { PLAN_STATUS } from '@/utils/constants'
 import PlanProgressBar from '@/components/plan/PlanProgressBar.vue'
+import PlanGroupSection from '@/components/plan/PlanGroupSection.vue'
 import TaskCard from '@/components/task/TaskCard.vue'
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue'
 import ErrorBlock from '@/components/common/ErrorBlock.vue'

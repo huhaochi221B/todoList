@@ -22,6 +22,7 @@ public class PlanVO {
     private Integer completedTasks;
     private Integer durationDays;
     private Double completionPercent;
+    private List<PlanGroupVO> groups;
     private List<TaskVO> tasks;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

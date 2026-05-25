@@ -6,14 +6,17 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.todolist.constant.RedisConstants;
 import com.todolist.dto.request.PlanCreateRequest;
 import com.todolist.dto.request.PlanUpdateRequest;
+import com.todolist.dto.response.PlanGroupVO;
 import com.todolist.dto.response.PlanVO;
 import com.todolist.dto.response.TaskVO;
 import com.todolist.entity.Plan;
+import com.todolist.entity.PlanGroup;
 import com.todolist.entity.Task;
 import com.todolist.enums.PlanStatus;
 import com.todolist.enums.TaskStatus;
 import com.todolist.exception.BusinessException;
 import com.todolist.exception.ResourceNotFoundException;
+import com.todolist.mapper.PlanGroupMapper;
 import com.todolist.mapper.PlanMapper;
 import com.todolist.mapper.TaskMapper;
 import com.todolist.service.PlanService;
@@ -31,11 +34,14 @@ import java.util.stream.Collectors;
 public class PlanServiceImpl implements PlanService {
 
     private final PlanMapper planMapper;
+    private final PlanGroupMapper planGroupMapper;
     private final TaskMapper taskMapper;
     private final RedisUtils redisUtils;
 
-    public PlanServiceImpl(PlanMapper planMapper, TaskMapper taskMapper, RedisUtils redisUtils) {
+    public PlanServiceImpl(PlanMapper planMapper, PlanGroupMapper planGroupMapper,
+                           TaskMapper taskMapper, RedisUtils redisUtils) {
         this.planMapper = planMapper;
+        this.planGroupMapper = planGroupMapper;
         this.taskMapper = taskMapper;
         this.redisUtils = redisUtils;
     }
@@ -78,14 +84,18 @@ public class PlanServiceImpl implements PlanService {
     public void deletePlan(Long userId, Long planId, boolean deleteTasks) {
         Plan plan = getPlanEntity(userId, planId);
 
+        // Delete plan groups first
+        planGroupMapper.delete(new LambdaQueryWrapper<PlanGroup>().eq(PlanGroup::getPlanId, planId));
+
         if (deleteTasks) {
             taskMapper.delete(new LambdaQueryWrapper<Task>().eq(Task::getPlanId, planId));
         } else {
-            // Set plan_id to null for tasks under this plan
+            // Set plan_id and group_id to null for tasks under this plan
             List<Task> tasks = taskMapper.selectList(
                     new LambdaQueryWrapper<Task>().eq(Task::getPlanId, planId));
             for (Task task : tasks) {
                 task.setPlanId(null);
+                task.setGroupId(null);
                 taskMapper.updateById(task);
             }
         }
@@ -164,15 +174,48 @@ public class PlanServiceImpl implements PlanService {
                 ? (double) completedCount / plan.getTotalTasks() * 100
                 : 0.0;
 
-        List<TaskVO> tasks = Collections.emptyList();
+        List<PlanGroupVO> groups = Collections.emptyList();
         if (includeTasks) {
-            tasks = taskMapper.selectList(
-                            new LambdaQueryWrapper<Task>()
-                                    .eq(Task::getPlanId, plan.getId())
-                                    .orderByAsc(Task::getSortOrder))
-                    .stream()
+            // Fetch groups for this plan
+            List<PlanGroup> planGroups = planGroupMapper.selectList(
+                    new LambdaQueryWrapper<PlanGroup>()
+                            .eq(PlanGroup::getPlanId, plan.getId())
+                            .orderByAsc(PlanGroup::getSortOrder));
+
+            // Fetch all tasks for this plan, grouped by group_id
+            List<Task> allTasks = taskMapper.selectList(
+                    new LambdaQueryWrapper<Task>()
+                            .eq(Task::getPlanId, plan.getId())
+                            .orderByAsc(Task::getSortOrder));
+
+            groups = planGroups.stream()
+                    .map(g -> {
+                        List<TaskVO> groupTasks = allTasks.stream()
+                                .filter(t -> g.getId().equals(t.getGroupId()))
+                                .map(this::taskToVO)
+                                .collect(Collectors.toList());
+                        return PlanGroupVO.builder()
+                                .id(g.getId())
+                                .name(g.getName())
+                                .description(g.getDescription())
+                                .sortOrder(g.getSortOrder())
+                                .tasks(groupTasks)
+                                .build();
+                    })
+                    .collect(Collectors.toList());
+
+            // Ungrouped tasks (those without group_id, for backwards compatibility)
+            List<TaskVO> ungroupedTasks = allTasks.stream()
+                    .filter(t -> t.getGroupId() == null)
                     .map(this::taskToVO)
                     .collect(Collectors.toList());
+            if (!ungroupedTasks.isEmpty()) {
+                groups.add(PlanGroupVO.builder()
+                        .name("Tasks")
+                        .tasks(ungroupedTasks)
+                        .sortOrder(Integer.MAX_VALUE)
+                        .build());
+            }
         }
 
         return PlanVO.builder()
@@ -184,7 +227,7 @@ public class PlanServiceImpl implements PlanService {
                 .completedTasks((int) completedCount)
                 .durationDays(plan.getDurationDays())
                 .completionPercent(Math.round(completionPercent * 10.0) / 10.0)
-                .tasks(tasks)
+                .groups(groups)
                 .createdAt(plan.getCreatedAt())
                 .updatedAt(plan.getUpdatedAt())
                 .build();
@@ -198,6 +241,7 @@ public class PlanServiceImpl implements PlanService {
         return TaskVO.builder()
                 .id(task.getId())
                 .planId(task.getPlanId())
+                .groupId(task.getGroupId())
                 .title(task.getTitle())
                 .description(task.getDescription())
                 .status(task.getStatus())

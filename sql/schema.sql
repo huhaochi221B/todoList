@@ -43,11 +43,25 @@ CREATE TABLE IF NOT EXISTS `plan` (
     CONSTRAINT `fk_plan_user` FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Study plan table';
 
+-- Plan group table (hierarchical plan structure)
+CREATE TABLE IF NOT EXISTS `plan_group` (
+    `id`          BIGINT       NOT NULL AUTO_INCREMENT  COMMENT 'Primary key',
+    `plan_id`     BIGINT       NOT NULL                  COMMENT 'FK to plan.id',
+    `name`        VARCHAR(200) NOT NULL                  COMMENT 'Group name, e.g. Phase 1: Fundamentals',
+    `description` TEXT         DEFAULT NULL              COMMENT 'Group description',
+    `sort_order`  INT          NOT NULL DEFAULT 0        COMMENT 'Sort order within plan',
+    `created_at`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `idx_plan_id` (`plan_id`),
+    CONSTRAINT `fk_group_plan` FOREIGN KEY (`plan_id`) REFERENCES `plan`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Plan group table';
+
 -- Learning task table
 CREATE TABLE IF NOT EXISTS `task` (
     `id`            BIGINT       NOT NULL AUTO_INCREMENT  COMMENT 'Primary key',
     `user_id`       BIGINT       NOT NULL                  COMMENT 'FK to user.id',
     `plan_id`       BIGINT       DEFAULT NULL              COMMENT 'FK to plan.id, nullable for manually-created tasks',
+    `group_id`      BIGINT       DEFAULT NULL              COMMENT 'FK to plan_group.id, nullable',
     `title`         VARCHAR(200) NOT NULL                  COMMENT 'Task title',
     `description`   TEXT         DEFAULT NULL              COMMENT 'Detailed description',
     `status`        VARCHAR(20)  NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING | IN_PROGRESS | COMPLETED | CANCELLED',
@@ -65,8 +79,10 @@ CREATE TABLE IF NOT EXISTS `task` (
     KEY `idx_user_status` (`user_id`, `status`),
     KEY `idx_user_due_date` (`user_id`, `due_date`),
     KEY `idx_user_priority` (`user_id`, `priority`),
+    KEY `idx_group_id` (`group_id`),
     CONSTRAINT `fk_task_user` FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON DELETE CASCADE,
-    CONSTRAINT `fk_task_plan` FOREIGN KEY (`plan_id`) REFERENCES `plan`(`id`) ON DELETE SET NULL
+    CONSTRAINT `fk_task_plan` FOREIGN KEY (`plan_id`) REFERENCES `plan`(`id`) ON DELETE SET NULL,
+    CONSTRAINT `fk_task_group` FOREIGN KEY (`group_id`) REFERENCES `plan_group`(`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Learning task table';
 
 -- Task reminder table

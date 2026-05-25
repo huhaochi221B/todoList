@@ -16,6 +16,7 @@ public class Task {
     private Long id;
     private Long userId;
     private Long planId;
+    private Long groupId;
     private String title;
     private String description;
     private String status;
