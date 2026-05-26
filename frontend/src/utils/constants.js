@@ -1,5 +1,9 @@
-// API base URL - dev mode uses proxy, prod uses full URL
-export const API_BASE_URL = '/api'
+// API base URL - auto-detect: native app uses full URL, H5 dev uses proxy
+const SYSTEM_INFO = uni.getSystemInfoSync()
+const IS_NATIVE = SYSTEM_INFO.platform === 'android' || SYSTEM_INFO.platform === 'ios'
+const API_HOST = 'http://10.138.56.244:8080'
+
+export const API_BASE_URL = IS_NATIVE ? API_HOST + '/api' : '/api'
 
 export const REQUEST_TIMEOUT = 15000
 export const POLL_INTERVAL = 3000
