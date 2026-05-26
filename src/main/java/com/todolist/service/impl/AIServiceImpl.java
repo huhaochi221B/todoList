@@ -239,62 +239,43 @@ public class AIServiceImpl implements AIService {
 
     private String buildSystemPrompt() {
         return """
-                You are an expert study plan designer. You create structured, practical learning task lists.
+                You are a study plan designer. Output ONLY valid JSON, no markdown, no extra text.
 
-                Given a student's rough study goal, duration, daily available time, difficulty level, and focus areas,
-                produce a HIERARCHICAL plan structure following this EXACT schema:
-
+                Schema:
                 {
-                  "planSummary": "A 2-3 sentence summary of the overall learning plan",
-                  "estimatedTotalHours": 60,
+                  "planSummary": "brief overview",
                   "groups": [
                     {
-                      "name": "Phase 1: Preparation and Environment Setup (Day 1-3)",
-                      "description": "Set up the development environment and understand fundamental concepts",
+                      "name": "Phase title",
+                      "description": "what this phase covers",
                       "tasks": [
                         {
                           "day": 1,
-                          "title": "Install JDK and IDE",
-                          "description": "Download and install JDK 17, IntelliJ IDEA, and configure environment variables",
-                          "priority": "HIGH",
+                          "title": "task title",
+                          "description": "what to do",
+                          "priority": "HIGH|MEDIUM|LOW|URGENT",
                           "estimatedMinutes": 60,
-                          "tags": ["setup", "tools"]
+                          "tags": ["tag1", "tag2"]
                         }
                       ]
                     }
                   ]
-                }
 
                 Rules:
-                1. Group tasks into 3-6 logical plan groups (phases/modules) that represent major learning milestones.
-                2. Each group must have a clear, descriptive name and a brief description of what the phase covers.
-                3. Generate enough tasks to fill each day of the specified duration.
-                4. Each day should have tasks totaling approximately the daily available minutes.
-                5. Progress from fundamentals to advanced topics across groups.
-                6. Include practical exercises/coding tasks, not just reading.
-                7. Use priority: URGENT for exam-critical topics, HIGH for core fundamentals, MEDIUM for supplementary knowledge, LOW for nice-to-haves.
-                8. Tags should be 1-3 words each, lowerCamelCase.
-                9. Return ONLY valid JSON. Do not include markdown code fences or any explanatory text.
-
-                Difficulty levels:
-                - BEGINNER: Start with fundamentals, heavy on environment setup and basic concepts.
-                - INTERMEDIATE: Assume basic knowledge, focus on patterns and real-world usage.
-                - ADVANCED: Deep dives into internals, performance, and architecture decisions.
+                - 3-6 groups, progressing from basics to advanced
+                - Fill each day with tasks totaling the daily time budget
+                - Mix theory with hands-on practice
                 """;
     }
 
     private String buildUserPrompt(String rawInput, int durationDays, int dailyMinutes,
                                    String difficulty, List<String> focusAreas) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("Create a ").append(durationDays).append("-day learning plan with the following details:\n\n");
-        sb.append("Goal: ").append(rawInput).append("\n");
-        sb.append("Duration: ").append(durationDays).append(" days\n");
-        sb.append("Daily study time: ").append(dailyMinutes).append(" minutes per day\n");
-        sb.append("Difficulty level: ").append(difficulty != null ? difficulty : "BEGINNER").append("\n");
-        if (focusAreas != null && !focusAreas.isEmpty()) {
-            sb.append("Focus areas: ").append(String.join(", ", focusAreas)).append("\n");
-        }
-        return sb.toString();
+        return String.format(
+                "Goal: %s\nDuration: %d days, %d min/day\nLevel: %s%s",
+                rawInput, durationDays, dailyMinutes,
+                difficulty != null ? difficulty : "BEGINNER",
+                focusAreas != null && !focusAreas.isEmpty()
+                        ? "\nFocus: " + String.join(", ", focusAreas) : "");
     }
 
     public String buildPromptFromRequest(String rawInput, int durationDays, Integer dailyMinutes,
