@@ -43,12 +43,14 @@
     <!-- 截止日期 -->
     <view class="form-group">
       <text class="input-label">截止日期</text>
-      <view class="input-field date-picker" @tap="showDatePicker">
-        <text :class="{ 'text-muted': !form.dueDate }">
-          {{ form.dueDate || '选择日期' }}
-        </text>
-        <uni-icons type="calendar" size="16" color="#8B7355"></uni-icons>
-      </view>
+      <picker mode="date" :value="form.dueDate" @change="onDateChange">
+        <view class="input-field date-picker">
+          <text :class="{ 'text-muted': !form.dueDate }">
+            {{ form.dueDate || '选择日期' }}
+          </text>
+          <uni-icons type="calendar" size="16" color="#8B7355"></uni-icons>
+        </view>
+      </picker>
     </view>
 
     <!-- Estimated Time -->
@@ -109,8 +111,8 @@ const form = reactive({
   tags: props.modelValue.tags || []
 })
 
-function showDatePicker() {
-  uni.showToast({ title: '日期选择功能即将上线', icon: 'none' })
+function onDateChange(e) {
+  form.dueDate = e.detail.value
 }
 
 function addTag() {
