@@ -13,9 +13,11 @@
 <script setup>
 import { ref } from 'vue'
 import { useTaskStore } from '@/store/task'
+import { useReminderStore } from '@/store/reminder'
 import TaskForm from '@/components/task/TaskForm.vue'
 
 const taskStore = useTaskStore()
+const reminderStore = useReminderStore()
 const formRef = ref(null)
 const submitting = ref(false)
 
@@ -28,7 +30,20 @@ async function handleCreate() {
 
   submitting.value = true
   try {
-    await taskStore.createTask(formData)
+    const remindAt = formData.remindAt
+    delete formData.remindAt
+
+    const task = await taskStore.createTask(formData)
+
+    // If reminder time was set, create a reminder for this task
+    if (remindAt && task && task.id) {
+      await reminderStore.createReminder({
+        taskId: task.id,
+        remindAt: remindAt,
+        message: formData.title
+      })
+    }
+
     uni.navigateBack()
   } catch (e) {
     // handled by interceptor

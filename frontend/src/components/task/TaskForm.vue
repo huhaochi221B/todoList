@@ -65,6 +65,29 @@
       />
     </view>
 
+    <!-- Reminder Toggle -->
+    <view class="form-group">
+      <view class="reminder-header" @tap="enableReminder = !enableReminder">
+        <text class="input-label">设置提醒</text>
+        <switch :checked="enableReminder" color="#B22A2A" />
+      </view>
+      <view v-if="enableReminder" class="reminder-fields">
+        <picker mode="multiSelector"
+          :value="reminderIndexes"
+          :range="reminderRange"
+          @change="onReminderDateChange"
+          @columnchange="onReminderColumnChange"
+        >
+          <view class="input-field date-picker">
+            <text :class="{ 'text-muted': !form.remindAt }">
+              {{ form.remindAt ? form.remindAt.replace('T', ' ') : '选择提醒时间' }}
+            </text>
+            <uni-icons type="calendar" size="16" color="#8B7355"></uni-icons>
+          </view>
+        </picker>
+      </view>
+    </view>
+
     <!-- 标签 -->
     <view class="form-group">
       <text class="input-label">标签</text>
@@ -94,6 +117,18 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue'])
 
 const tagInput = ref('')
+const enableReminder = ref(false)
+
+const now = new Date()
+const currentYear = now.getFullYear()
+const reminderRange = [
+  Array.from({ length: 3 }, (_, i) => currentYear + i),
+  Array.from({ length: 12 }, (_, i) => i + 1),
+  Array.from({ length: 31 }, (_, i) => i + 1),
+  Array.from({ length: 24 }, (_, i) => i),
+  Array.from({ length: 12 }, (_, i) => i * 5)
+]
+const reminderIndexes = ref([0, now.getMonth(), now.getDate() - 1, now.getHours(), Math.floor(now.getMinutes() / 5)])
 
 const priorityOptions = [
   { label: '低', value: 'LOW', color: '#A0C4A8' },
@@ -108,6 +143,7 @@ const form = reactive({
   priority: props.modelValue.priority || 'MEDIUM',
   dueDate: props.modelValue.dueDate || '',
   estimatedMin: props.modelValue.estimatedMin || null,
+  remindAt: props.modelValue.remindAt || '',
   tags: props.modelValue.tags || []
 })
 
@@ -127,8 +163,32 @@ function removeTag(index) {
   form.tags.splice(index, 1)
 }
 
+function updateRemindAt() {
+  const [yi, mi, di, hi, mni] = reminderIndexes.value
+  const y = reminderRange[0][yi]
+  const m = String(reminderRange[1][mi]).padStart(2, '0')
+  const d = String(Math.min(reminderRange[2][di], new Date(y, reminderRange[1][mi], 0).getDate())).padStart(2, '0')
+  const h = String(reminderRange[3][hi]).padStart(2, '0')
+  const mn = String(reminderRange[4][mni]).padStart(2, '0')
+  form.remindAt = `${y}-${m}-${d}T${h}:${mn}:00`
+}
+updateRemindAt()
+
+function onReminderDateChange(e) {
+  reminderIndexes.value = e.detail.value
+  updateRemindAt()
+}
+function onReminderColumnChange(e) {
+  reminderIndexes.value[e.detail.column] = e.detail.value
+  updateRemindAt()
+}
+
 function getFormData() {
-  return { ...form }
+  const data = { ...form }
+  if (!enableReminder.value) {
+    data.remindAt = ''
+  }
+  return data
 }
 
 defineExpose({ getFormData })
@@ -161,6 +221,14 @@ defineExpose({ getFormData })
 }
 .option-dot { width: 12rpx; height: 12rpx; border-radius: 50%; }
 .option-label { font-size: 24rpx; color: #2C1810; font-weight: 500; }
+.reminder-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.reminder-fields {
+  margin-top: 16rpx;
+}
 .date-picker {
   display: flex;
   justify-content: space-between;

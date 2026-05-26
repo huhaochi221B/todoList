@@ -1,30 +1,36 @@
 {
-  "name": "ToDoList",
-  "appid": "__UNI__TODOLIST",
-  "description": "Learning task management app",
-  "versionName": "1.0.0",
-  "transformPx": false,
-  "h5": {
-    "router": {
-      "mode": "hash"
-    },
-    "devServer": {
-      "proxy": {
-        "/api": {
-          "target": "http://localhost:8080",
-          "changeOrigin": true
+    "name" : "ToDoList",
+    "appid" : "__UNI__TODOLIST",
+    "description" : "Learning task management app",
+    "versionName" : "1.0.0",
+    "transformPx" : false,
+    "h5" : {
+        "router" : {
+            "mode" : "hash"
+        },
+        "devServer" : {
+            "proxy" : {
+                "/api" : {
+                    "target" : "http://10.138.56.244:8080",
+                    "changeOrigin" : true
+                }
+            }
         }
-      }
-    }
-  },
-  "app-plus": {
-    "usingComponents": true,
-    "nvueCompiler": "uni-app",
-    "compilerVersion": 3,
-    "splashscreen": {
-      "alwaysShowBeforeRender": true,
-      "autoclose": false
     },
-    "modules": {}
-  }
+    "app-plus" : {
+		"distribute": {
+		        "android": {
+		            "usesCleartextTraffic": true 
+		        }
+		    },
+        "usingComponents" : true,
+        "nvueCompiler" : "uni-app",
+        "compilerVersion" : 3,
+        "splashscreen" : {
+            "alwaysShowBeforeRender" : true,
+            "autoclose" : false
+        },
+        "modules" : {}
+    },
+    "vueVersion" : "3"
 }

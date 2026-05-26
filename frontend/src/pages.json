@@ -57,14 +57,6 @@
       }
     },
     {
-      "path": "pages/reminder/list",
-      "style": {
-        "navigationBarTitleText": "提醒列表",
-        "navigationBarBackgroundColor": "#F0DEBF",
-        "navigationBarTextStyle": "black"
-      }
-    },
-    {
       "path": "pages/profile/index",
       "style": {
         "navigationBarTitleText": "个人中心",
@@ -106,12 +98,6 @@
         "text": "计划",
         "iconPath": "static/icons/tab-plan.png",
         "selectedIconPath": "static/icons/tab-plan-active.png"
-      },
-      {
-        "pagePath": "pages/reminder/list",
-        "text": "提醒",
-        "iconPath": "static/icons/tab-reminder.png",
-        "selectedIconPath": "static/icons/tab-reminder-active.png"
       },
       {
         "pagePath": "pages/profile/index",

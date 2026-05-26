@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install:*)",
+      "Bash(node -e \"const d = require\\('./node_modules/@dcloudio/uni-ui/lib/uni-icons/uniicons_file_vue.js'\\); d.fontData.forEach\\(i => console.log\\(i.font_class\\)\\)\")"
+    ]
+  }
+}
