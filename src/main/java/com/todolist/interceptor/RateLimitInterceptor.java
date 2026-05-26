@@ -38,9 +38,13 @@ public class RateLimitInterceptor implements HandlerInterceptor {
         int windowSeconds;
         String keySuffix;
 
-        if (path.startsWith("/api/ai")) {
-            maxRequests = 5;
-            windowSeconds = 86400; // 1 day
+        if (path.startsWith("/api/ai/generation-status")) {
+            maxRequests = 120;
+            windowSeconds = 60; // 120/min for polling
+            keySuffix = "ai:status";
+        } else if (path.startsWith("/api/ai")) {
+            maxRequests = 20;
+            windowSeconds = 3600; // 20/hour for generation
             keySuffix = "ai:generate";
         } else if (path.startsWith("/api/auth/login")) {
             maxRequests = 10;
